@@ -1,0 +1,40 @@
+### Health
+GET http://localhost:3000/api/v1/health
+
+### Login
+POST http://localhost:3000/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "alex",
+  "password": "123456"
+}
+
+### Chats (reemplaza TOKEN)
+GET http://localhost:3000/api/v1/chats
+Authorization: Bearer TOKEN
+
+### Crear chat desde contacto (reemplaza TOKEN)
+POST http://localhost:3000/api/v1/chats
+Authorization: Bearer TOKEN
+Content-Type: application/json
+
+{
+  "contactId": "u2"
+}
+
+### Messages de chat-1 (reemplaza TOKEN)
+GET http://localhost:3000/api/v1/chats/chat-1/messages
+Authorization: Bearer TOKEN
+
+### Marcar chat como leido (reemplaza TOKEN)
+POST http://localhost:3000/api/v1/chats/chat-1/read
+Authorization: Bearer TOKEN
+
+### Contactos (reemplaza TOKEN)
+GET http://localhost:3000/api/v1/contacts
+Authorization: Bearer TOKEN
+
+### Usuarios (alterno, reemplaza TOKEN)
+GET http://localhost:3000/api/v1/users
+Authorization: Bearer TOKEN

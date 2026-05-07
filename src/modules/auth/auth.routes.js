@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { validateBody } from "../../shared/middleware/validate.js";
+import { InMemoryAuthRepository } from "./auth.repository.js";
+import { AuthController } from "./auth.controller.js";
+import { loginSchema } from "./auth.schemas.js";
+import { AuthService } from "./auth.service.js";
+const authRepository = new InMemoryAuthRepository();
+const authService = new AuthService(authRepository);
+const authController = new AuthController(authService);
+export const authRouter = Router();
+authRouter.post('/login', validateBody(loginSchema), authController.login);

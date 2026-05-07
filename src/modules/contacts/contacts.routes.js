@@ -1,0 +1,11 @@
+import { Router } from "express";
+import { InMemoryAuthRepository } from "../auth/auth.repository.js";
+import { ContactsController } from "./contacts.controller.js";
+import { ContactsService } from "./contacts.service.js";
+const authRepository = new InMemoryAuthRepository();
+const contactsService = new ContactsService(authRepository);
+const contactsController = new ContactsController(contactsService);
+export const contactsRouter = Router();
+export const usersRouter = Router();
+contactsRouter.get('/', contactsController.listContacts);
+usersRouter.get('/', contactsController.listUsers);

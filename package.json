@@ -1,0 +1,36 @@
+{
+  "name": "whatsfakeapi",
+  "version": "1.0.0",
+  "description": "Backend de mensajería en tiempo real tipo WhatsApp/Telegram para curso",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "build": "echo \"JavaScript project: no build required\"",
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "node --test src/**/*.test.js"
+  },
+  "keywords": [
+    "node",
+    "javascript",
+    "express",
+    "websocket",
+    "chat"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^9.0.1",
+    "ws": "^8.20.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.3.3"
+  },
+  "type": "module"
+}
