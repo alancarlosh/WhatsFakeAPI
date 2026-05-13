@@ -9,7 +9,7 @@ beforeEach(async () => {
     db.reset();
     server = createHttpServer(app);
     await new Promise((resolve) => {
-        server.listen(0, () => resolve());
+        server.listen(0, '127.0.0.1', () => resolve());
     });
     const port = server.address().port;
     baseUrl = `http://127.0.0.1:${port}`;

@@ -1,10 +1,4 @@
 import { AppError } from "../../shared/errors/app-error.js";
-function toMembers(chat) {
-    return chat.participantIds.map((participantId) => ({
-        userId: participantId,
-        role: chat.memberRoles?.[participantId] ?? 'member',
-    }));
-}
 class GroupsService {
     constructor(chatsRepository, authRepository) {
         this.chatsRepository = chatsRepository;
@@ -16,6 +10,18 @@ class GroupsService {
             throw new AppError('Group not found', 404);
         }
         return chat;
+    }
+    async toMembers(chat) {
+        const members = await Promise.all(chat.participantIds.map(async (participantId) => {
+            const user = await this.authRepository.findById(participantId);
+            return {
+                userId: participantId,
+                name: user?.name ?? participantId,
+                username: user?.username ?? participantId,
+                role: chat.memberRoles?.[participantId] ?? 'member',
+            };
+        }));
+        return members;
     }
     assertCanManageRoles(actorRole, targetRole, nextRole) {
         if (actorRole === 'owner') {
@@ -51,7 +57,7 @@ class GroupsService {
             groupId,
             userId: targetUserId,
             role,
-            members: toMembers(updated),
+            members: await this.toMembers(updated),
         };
     }
     async addMember(requesterUserId, groupId, payload) {
@@ -60,10 +66,13 @@ class GroupsService {
             throw new AppError('Group not found', 404);
         }
         const targetUserId = payload.targetUserId ?? payload.userId ?? payload.memberId;
-        if (!targetUserId) {
-            throw new AppError('userId or memberId or targetUserId is required', 400);
+        const targetUsername = payload.targetUsername ?? payload.username;
+        if (!targetUserId && !targetUsername) {
+            throw new AppError('userId or memberId or targetUserId or username or targetUsername is required', 400);
         }
-        const targetUser = await this.authRepository.findById(targetUserId);
+        const targetUser = targetUserId
+            ? await this.authRepository.findById(targetUserId)
+            : await this.authRepository.findByUsername(targetUsername);
         if (!targetUser) {
             throw new AppError('User not found', 404);
         }
@@ -75,15 +84,15 @@ class GroupsService {
         if (actorRole === 'admin' && (nextRole === 'admin' || nextRole === 'owner')) {
             throw new AppError('Admin cannot assign owner/admin', 403);
         }
-        const updated = await this.chatsRepository.addGroupMember(groupId, targetUserId, nextRole);
+        const updated = await this.chatsRepository.addGroupMember(groupId, targetUser.id, nextRole);
         if (!updated) {
             throw new AppError('Group not found', 404);
         }
         return {
             groupId,
-            userId: targetUserId,
+            userId: targetUser.id,
             role: nextRole,
-            members: toMembers(updated),
+            members: await this.toMembers(updated),
         };
     }
     async listMembers(requesterUserId, groupId) {
@@ -91,15 +100,7 @@ class GroupsService {
         if (!chat.participantIds.includes(requesterUserId)) {
             throw new AppError('Group not found', 404);
         }
-        const members = await Promise.all(chat.participantIds.map(async (participantId) => {
-            const user = await this.authRepository.findById(participantId);
-            return {
-                userId: participantId,
-                name: user?.name ?? participantId,
-                username: user?.username ?? participantId,
-                role: chat.memberRoles?.[participantId] ?? 'member',
-            };
-        }));
+        const members = await this.toMembers(chat);
         return { groupId, members };
     }
     async removeMember(requesterUserId, groupId, targetUserId) {
@@ -128,7 +129,7 @@ class GroupsService {
         return {
             groupId,
             userId: targetUserId,
-            members: toMembers(updated),
+            members: await this.toMembers(updated),
         };
     }
 }

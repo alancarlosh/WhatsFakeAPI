@@ -10,9 +10,11 @@ export const addGroupMemberSchema = z.object({
     userId: z.string().min(1).optional(),
     memberId: z.string().min(1).optional(),
     targetUserId: z.string().min(1).optional(),
+    username: z.string().min(1).optional(),
+    targetUsername: z.string().min(1).optional(),
     role: z.enum(['owner', 'admin', 'member', 'readonly']).optional(),
-}).refine((body) => Boolean(body.userId || body.memberId || body.targetUserId), {
-    message: 'userId or memberId or targetUserId is required',
+}).refine((body) => Boolean(body.userId || body.memberId || body.targetUserId || body.username || body.targetUsername), {
+    message: 'userId or memberId or targetUserId or username or targetUsername is required',
 });
 export const updateGroupRoleSchema = z.object({
     role: z.enum(['owner', 'admin', 'member', 'readonly']),

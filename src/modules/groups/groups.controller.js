@@ -26,6 +26,7 @@ class GroupsController {
                 const result = await this.groupsService.updateMemberRole(requesterUserId, req.params.groupId, req.params.userId, req.body.role);
                 emitGroupRoleUpdated({ groupId: result.groupId, userId: result.userId, role: result.role });
                 emitGroupMembersUpdated({ groupId: result.groupId, members: result.members });
+                emitChatUpdatedForUsers({ chatId: result.groupId, userIds: result.members.map((member) => member.userId) });
                 res.status(200).json(result);
             }
             catch (err) {

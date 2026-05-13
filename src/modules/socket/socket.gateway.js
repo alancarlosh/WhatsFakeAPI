@@ -123,6 +123,18 @@ function emitToChat(chatId, event, payload, excludingUserId) {
         sendEvent(connection.ws, event, payload);
     }
 }
+async function emitToChatParticipants(chatId, event, payload, excludingUserId) {
+    const chat = await chatsRepository.findById(chatId);
+    if (!chat) {
+        return;
+    }
+    for (const participantId of chat.participantIds) {
+        if (excludingUserId && participantId === excludingUserId) {
+            continue;
+        }
+        emitToUser(participantId, event, payload);
+    }
+}
 async function assertMembershipOrThrow(userId, chatId) {
     const chat = await chatsRepository.findById(chatId);
     if (!chat || !chat.participantIds.includes(userId)) {
@@ -210,18 +222,6 @@ function emitMessageStatusUpdatedToSender(payload) {
         updatedAt: payload.updatedAt,
     });
 }
-function emitSystemPresenceMessage(text) {
-    for (const connection of connectionsById.values()) {
-        sendEvent(connection.ws, 'message_received', {
-            chatId: 'system',
-            messageId: randomUUID(),
-            author: 'other',
-            text,
-            sentAt: new Date().toISOString(),
-            status: 'delivered',
-        });
-    }
-}
 function registerHubEmitters() {
     registerSocketHub({
         emitReadToChatExceptUser: (payload, excludingUserId) => {
@@ -267,7 +267,7 @@ async function handleClientEvent(connection, packet) {
             return;
         }
         await assertMembershipOrThrow(connection.user.id, parsed.data.chatId);
-        emitToChat(parsed.data.chatId, 'typing', {
+        await emitToChatParticipants(parsed.data.chatId, 'typing', {
             chatId: parsed.data.chatId,
             userId: connection.user.id,
             isTyping: parsed.data.isTyping,
@@ -317,7 +317,7 @@ async function handleClientEvent(connection, packet) {
             text: parsed.data.text,
             sentAt: parsed.data.sentAt,
         });
-        emitToChat(parsed.data.chatId, 'message_received', {
+        await emitToChatParticipants(parsed.data.chatId, 'message_received', {
             chatId: message.chatId,
             messageId: message.id,
             clientId: message.clientId,
@@ -389,7 +389,7 @@ async function handleClientEvent(connection, packet) {
             upToMessageId: parsed.data.upToMessageId ?? parsed.data.messageId,
             readAt: parsed.data.readAt,
         });
-        emitToChat(parsed.data.chatId, 'read', {
+        await emitToChatParticipants(parsed.data.chatId, 'read', {
             chatId: readInfo.chatId,
             messageId: readInfo.messageId,
             readAt: parsed.data.readAt ?? readInfo.readAt,
@@ -462,7 +462,6 @@ function setupWsServer(wss) {
         }
         sendEvent(ws, 'connected', { transport: 'websocket' });
         sendEvent(ws, 'presence_snapshot', getPresenceSnapshot());
-        emitSystemPresenceMessage(`${user.username} se ha conectado`);
         ws.on('message', async (raw) => {
             try {
                 const text = raw.toString();
@@ -494,7 +493,6 @@ function setupWsServer(wss) {
                         name: user.name,
                     });
                 }
-                emitSystemPresenceMessage(`${user.username} se ha desconectado`);
             }
         });
     });

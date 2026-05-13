@@ -65,8 +65,11 @@ class ChatsController {
                     res.status(401).json({ error: 'Unauthorized' });
                     return;
                 }
-                const { upToMessageId, readAt } = req.body;
-                const result = await this.chatsService.markChatAsRead(userId, chatId, { upToMessageId, readAt });
+                const { upToMessageId, messageId, readAt } = req.body;
+                const result = await this.chatsService.markChatAsRead(userId, chatId, {
+                    upToMessageId: upToMessageId ?? messageId,
+                    readAt,
+                });
                 emitReadToChatExceptUser({
                     chatId: result.chatId,
                     messageId: result.messageId,

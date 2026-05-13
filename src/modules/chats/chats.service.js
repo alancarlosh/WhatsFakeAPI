@@ -57,18 +57,15 @@ class ChatsService {
                 throw new AppError('Chat has no valid contact', 500);
             }
             const contact = await this.authRepository.findById(contactId);
-            if (!contact) {
-                throw new AppError('Contact not found', 404);
-            }
             return {
                 id: chat.id,
                 chatId: chat.id,
                 kind: 'direct',
                 type: 'direct',
                 group: false,
-                contactName: contact.name,
-                contactHandle: contact.username,
-                avatar: `https://api.dicebear.com/9.x/fun-emoji/svg?seed=${contact.username}`,
+                contactName: contact?.name ?? 'Unknown',
+                contactHandle: contact?.username ?? 'unknown',
+                avatar: `https://api.dicebear.com/9.x/fun-emoji/svg?seed=${contact?.username ?? 'unknown'}`,
                 isOnline: false,
                 unreadCount: chat.unreadCountByUser[userId] ?? 0,
                 unread: chat.unreadCountByUser[userId] ?? 0,
@@ -106,24 +103,30 @@ class ChatsService {
     }
     async createDirectChat(requesterUserId, payload) {
         const targetUserId = payload.targetUserId ?? payload.userId ?? payload.contactId;
-        if (!targetUserId) {
-            throw new AppError('contactId or userId or targetUserId is required', 400);
+        const targetUsername = payload.targetUsername ?? payload.username;
+        let resolvedTargetUserId = targetUserId;
+        if (!resolvedTargetUserId && targetUsername) {
+            const userByUsername = await this.authRepository.findByUsername(targetUsername);
+            resolvedTargetUserId = userByUsername?.id;
         }
-        if (targetUserId === requesterUserId) {
+        if (!resolvedTargetUserId) {
+            throw new AppError('contactId or userId or targetUserId or username or targetUsername is required', 400);
+        }
+        if (resolvedTargetUserId === requesterUserId) {
             throw new AppError('Cannot create chat with yourself', 400);
         }
-        const targetUser = await this.authRepository.findById(targetUserId);
+        const targetUser = await this.authRepository.findById(resolvedTargetUserId);
         if (!targetUser) {
             throw new AppError('Target user not found', 404);
         }
-        const existingChat = await this.chatsRepository.findDirectByParticipantIds(requesterUserId, targetUserId);
+        const existingChat = await this.chatsRepository.findDirectByParticipantIds(requesterUserId, resolvedTargetUserId);
         if (existingChat) {
             return {
                 created: false,
                 chat: { id: existingChat.id },
             };
         }
-        const createdChat = await this.chatsRepository.createDirectChat(requesterUserId, targetUserId);
+        const createdChat = await this.chatsRepository.createDirectChat(requesterUserId, resolvedTargetUserId);
         return {
             created: true,
             chat: { id: createdChat.id },
@@ -155,7 +158,31 @@ class ChatsService {
         if (!groupName) {
             throw new AppError('name or title is required', 400);
         }
-        const participantIds = payload.memberIds ?? payload.participants ?? [];
+        const rawParticipants = payload.memberIds ?? payload.participants ?? [];
+        const resolvedParticipantIds = [];
+        for (const candidate of rawParticipants) {
+            const value = String(candidate).trim();
+            if (!value) {
+                continue;
+            }
+            // Guardrail: prevent chat ids from being stored as members.
+            const chatById = await this.chatsRepository.findById(value);
+            if (chatById) {
+                throw new AppError(`Invalid participant "${value}". Expected user id/username, got chat id`, 400);
+            }
+            const byId = await this.authRepository.findById(value);
+            if (byId) {
+                resolvedParticipantIds.push(byId.id);
+                continue;
+            }
+            const byUsername = await this.authRepository.findByUsername(value);
+            if (byUsername) {
+                resolvedParticipantIds.push(byUsername.id);
+                continue;
+            }
+            throw new AppError(`Participant "${value}" not found`, 404);
+        }
+        const participantIds = Array.from(new Set(resolvedParticipantIds));
         const chat = await this.chatsRepository.createGroupChat(requesterUserId, {
             name: groupName,
             participantIds,

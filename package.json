@@ -5,6 +5,7 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "dev:mongo": "PERSISTENCE_DRIVER=mongo node --watch src/server.js",
     "build": "echo \"JavaScript project: no build required\"",
     "start": "node src/server.js",
     "lint": "eslint .",
@@ -23,6 +24,7 @@
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",
+    "mongodb": "^7.2.0",
     "uuid": "^9.0.1",
     "ws": "^8.20.0",
     "zod": "^3.23.8"

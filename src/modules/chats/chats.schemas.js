@@ -11,18 +11,22 @@ export const createChatSchema = z
     contactId: z.string().min(1).optional(),
     userId: z.string().min(1).optional(),
     targetUserId: z.string().min(1).optional(),
+    username: z.string().min(1).optional(),
+    targetUsername: z.string().min(1).optional(),
 })
-    .refine((body) => Boolean(body.contactId || body.userId || body.targetUserId), {
-    message: 'contactId or userId or targetUserId is required',
+    .refine((body) => Boolean(body.contactId || body.userId || body.targetUserId || body.username || body.targetUsername), {
+    message: 'contactId or userId or targetUserId or username or targetUsername is required',
 });
 export const createDirectChatSchema = z
     .object({
     targetUserId: z.string().min(1).optional(),
     userId: z.string().min(1).optional(),
     contactId: z.string().min(1).optional(),
+    username: z.string().min(1).optional(),
+    targetUsername: z.string().min(1).optional(),
 })
-    .refine((body) => Boolean(body.targetUserId || body.userId || body.contactId), {
-    message: 'targetUserId or userId or contactId is required',
+    .refine((body) => Boolean(body.targetUserId || body.userId || body.contactId || body.username || body.targetUsername), {
+    message: 'targetUserId or userId or contactId or username or targetUsername is required',
 });
 export const createGroupSchema = z
     .object({
@@ -36,5 +40,6 @@ export const createGroupSchema = z
 });
 export const markChatReadSchema = z.object({
     upToMessageId: z.string().min(1).optional(),
+    messageId: z.string().min(1).optional(),
     readAt: z.string().datetime().optional(),
 });

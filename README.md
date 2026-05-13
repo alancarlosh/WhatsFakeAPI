@@ -9,7 +9,7 @@ Backend independiente de mensajería tipo WhatsApp/Telegram (sin llamadas), pens
 - WebSocket nativo con `ws` (tiempo real)
 - JWT para auth básica
 - Zod para validación de payloads
-- Repositorios en memoria (seed) con interfaces para migrar luego a DB real
+- Persistencia conmutable: `memory` o `mongo` (recomendado local: `mongo`)
 
 ## Estructura
 
@@ -19,6 +19,7 @@ src/
   server.js
   config/
     env.js
+    mongo.js
     in-memory-db.js
   modules/
     auth/
@@ -46,10 +47,16 @@ npm install
 cp .env.example .env
 ```
 
-3. Ejecuta en desarrollo:
+3. Ejecuta en desarrollo (memoria):
 
 ```bash
 npm run dev
+```
+
+Para desarrollo con Mongo local:
+
+```bash
+npm run dev:mongo
 ```
 
 4. Producción:
@@ -65,7 +72,28 @@ PORT=3000
 JWT_SECRET=change_this_secret_for_dev
 JWT_EXPIRES_IN=12h
 CORS_ORIGIN=*
+PERSISTENCE_DRIVER=mongo
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DB_NAME=whatsfakeapi
 ```
+
+### Mongo local (Compass)
+
+Para usar MongoDB local:
+
+```env
+PERSISTENCE_DRIVER=mongo
+MONGODB_URI=mongodb://127.0.0.1:27017
+MONGODB_DB_NAME=whatsfakeapi
+```
+
+Después ejecuta:
+
+```bash
+npm run dev
+```
+
+Para migrar a Atlas después, solo cambia `MONGODB_URI` al string de Atlas y conserva `PERSISTENCE_DRIVER=mongo`.
 
 ## REST API (contrato mínimo)
 
@@ -83,10 +111,14 @@ Modo local sin DB:
 - Si el `username` existe en memoria, entra directamente.
 - Si no existe, se crea automáticamente en memoria y entra (auto-registro local).
 
-Usuarios seed disponibles:
+Usuarios seed disponibles (en Mongo local y memoria):
 - `alex / 123456`
 - `maria / 123456`
 - `leo / 123456`
+
+Datos seed iniciales (Mongo local):
+- Chats directos: `chat-1` (`alex`<->`maria`) y `chat-2` (`alex`<->`leo`)
+- Mensajes seed en ambos chats para validar recarga de bandeja.
 
 Nota (modo curso sin DB): el login no valida existencia real del usuario; acepta cualquier
 `username/password` con formato válido y devuelve un JWT mock.
